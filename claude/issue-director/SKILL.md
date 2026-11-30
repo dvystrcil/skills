@@ -43,6 +43,20 @@ approves the shortlist, you review every result, and the owner merges.
    agents spent a slot finding out. Search
    `gh pr list -R <owner>/<repo> --state merged --search "<N> in:body"` and read
    the last comments. A done one is yours to verify and close, not an agent's.
+   **That search covers one repo; the fix may have landed in another.** On
+   2026-11-29, homelab#2406 slice A was already done by n8n-workflow#394, and
+   open-webui#285 by #288, whose search hit sat in a result file the director
+   never read because its digest was truncated. Also run
+   `gh search prs --owner <owner> "<repo>#<N>"` and
+   `gh search prs --owner <owner> "<repo>/issues/<N>"`, and read every hit.
+   **Run each AC's Verify command, or at least check it exists, at triage.**
+   Drafted Verify lines name things that don't exist, or check the wrong
+   thing. In the 2026-11-29 run, 3 of 10 did: a `--dry-run` CLI the module
+   never had (n8n-workflow#429), a homelab unit-test path cited in
+   n8n-workflow (#428), and `/proc/self` plus a root `cat` standing in for
+   the server's groups and the file API (open-terminal-docker#129). Edit
+   the body before you brief (keep the goal, replace the check), so the
+   agent isn't graded against a command that can't run.
    **Read the body for start conditions, not only the last comments.** Grep it
    for `not start before`, `after 20`, `once`, `wait`. On 2026-11-19
    homelab#2255 said "Do not start before 2026-11-21" in its second paragraph.
@@ -321,3 +335,14 @@ approves the shortlist, you review every result, and the owner merges.
   example, "4 agents at ~120–130k tokens each"). If something surprising
   happened, record it in this skill, in the same branch.
 - Give times in Pacific (PST/PDT).
+- **An AC that needs days of live data gets a scheduled check, not a
+  handoff note.** A memory note is passive: nothing reads it on the due date.
+  Write a deterministic one-shot script in `~/.claude/scheduled/` (no model,
+  `DRY=1` mode, removes its own crontab line), dry-run it on today's data, and
+  install it with a `# claude-scheduler:<name>` crontab marker. It ticks only
+  what it can prove, posts one comment either way, and leaves judgment ACs to
+  the owner. Note the job on the issue. Example:
+  `n8n-428-ac2-check.sh` (due 2026-12-07). Before the script counts runs, check
+  what the system actually records: n8n-workflow saves no successful
+  executions (`saveDataSuccessExecution: none`), so that check counts issues
+  the pipeline touched instead.

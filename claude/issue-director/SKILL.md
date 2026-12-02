@@ -303,6 +303,23 @@ approves the shortlist, you review every result, and the owner merges.
   gpu-batch-docker#41 (Blender 5.2 → 5.3) was green, then the post-push assert's
   literal `^Blender 5\.2\.` failed `build` and skipped the release; fixed in #42.
   `gh run list -R <repo> --branch main --limit 3` after each merge.
+- **A PR that needs an owner prerequisite stays a draft until the owner says it's
+  done.** Examples: an Infisical key or folder, an n8n credential, a token. Green CI
+  doesn't prove the prerequisite exists, and auto-sync deploys on merge. On
+  2026-12-01, wiki-mcp#37 was marked ready and merged before the Infisical
+  `/wiki-mcp` folder existed. The pod sat in `CreateContainerConfigError` under a
+  Recreate strategy, and wiki-mcp was down 3:31–3:53 PM PST. Put the prerequisite
+  at the top of the PR body. Ask the owner to confirm it, then run `gh pr ready`.
+- **An InfisicalSecret doesn't retry after a 404.** Once the operator gets "not
+  found" for a missing folder or key, it stops requeuing. Creating the secret
+  later doesn't fix the pod. Force a reconcile with
+  `kubectl annotate infisicalsecret <name> -n <ns> reconcile-at="$(date +%s)" --overwrite`,
+  then check the Secret exists before you expect the pod to start.
+- **A new repo needs its ArgoCD push webhook before its Application PR.**
+  argocd-projects' `hooks` check fails for any repo without one (kubernetes-mcp,
+  2026-12-01). The owner runs `~/Code/homelab/bin/argocd-webhook.py ensure
+  <owner>/<repo>`, because it needs admin on the repo. Ask for that when the repo is
+  created, not after CI goes red.
 - **Merge the lessons PR promptly.** The installed skill reads `main`. On
   2026-11-19 the second run re-hit two lessons (the `Reproduced on main` gate,
   and re-running a body check) that sat in this file's unmerged draft.

@@ -310,6 +310,16 @@ approves the shortlist, you review every result, and the owner merges.
   `/wiki-mcp` folder existed. The pod sat in `CreateContainerConfigError` under a
   Recreate strategy, and wiki-mcp was down 3:31–3:53 PM PST. Put the prerequisite
   at the top of the PR body. Ask the owner to confirm it, then run `gh pr ready`.
+- **When the owner moves something live by hand, test before the delete.** For
+  example, moving secrets between Infisical folders. Order the steps add → you
+  prove the new path → then the owner deletes the old one. Get a "done" for each
+  numbered step, because a summary like "done and copied" doesn't say which
+  steps ran. On 2026-12-02 (homelab#2608) the CICD App pair was copied to
+  `/ci/cicd-app` and the root originals deleted, but the import into `/` had
+  been skipped. Every workflow reading the pair from `/` failed from 3:00 to
+  3:15 PM PST, and the director's test, planned for after the delete, only
+  found the outage. Afterwards, search every repo for runs that failed in the
+  gap (`gh run list --status failure --created '>=<start>'`) and re-run them.
 - **An InfisicalSecret doesn't retry after a 404.** Once the operator gets "not
   found" for a missing folder or key, it stops requeuing. Creating the secret
   later doesn't fix the pod. Force a reconcile with

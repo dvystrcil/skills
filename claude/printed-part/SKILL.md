@@ -24,7 +24,7 @@ starting from scratch, and don't install another CAD stack. A part for another p
 ## 1. Run FreeCAD
 
 ```bash
-APP=/home/dan/FreeCAD/FreeCAD_26.3rc2-Linux-x86_64.AppImage
+APP=/home/dan/FreeCAD/FreeCAD_26.3-Linux-x86_64.AppImage
 ~/.claude/scripts/heavy-run.sh $APP freecadcmd $PWD/my_part_fc.py               # headless: build, check, export
 ~/.claude/scripts/heavy-run.sh xvfb-run -a $APP $PWD/my_part_fc.py              # GUI only when colours/views matter
 ```

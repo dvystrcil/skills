@@ -57,6 +57,21 @@ approves the shortlist, you review every result, and the owner merges.
    the server's groups and the file API (open-terminal-docker#129). Edit
    the body before you brief (keep the goal, replace the check), so the
    agent isn't graded against a command that can't run.
+   **When an AC sets a field to a value, grep the repo's tests for that field
+   before you brief.** A guard may forbid the value on purpose. On
+   2026-12-04 n8n-workflow#440 asked for `saveDataSuccessExecution: "all"`.
+   The director rewrote its Verify lines at triage but never searched
+   `tests/`, where `test_no_token_in_execution_data.js` forbids exactly that
+   (a GitHub token would land unencrypted in Postgres, homelab#1227). The
+   agent hit the red test, and the issue went back to the owner, who chose a
+   different fix. A grep such as `git grep -n saveDataSuccessExecution tests/`
+   at triage would have caught it before an agent slot was spent.
+   **When a change makes serial work run concurrently, ask in the brief what
+   relied on the serial order.** Examples are a cap, a counter, dedupe, or
+   load on a shared backend. n8n-workflow#444 turned off waiting on a
+   sub-workflow, so per-finding runs overlapped. Whether the #432
+   new-issue cap could race only came up at review and needed a second
+   round with the agent. (It couldn't: the cap is decided by rank.)
    **Read the body for start conditions, not only the last comments.** Grep it
    for `not start before`, `after 20`, `once`, `wait`. On 2026-11-19
    homelab#2255 said "Do not start before 2026-11-21" in its second paragraph.
@@ -252,6 +267,19 @@ approves the shortlist, you review every result, and the owner merges.
 
   Post that evidence on the issue. All three of this run's n8n-workflow PRs
   (#396, #397, #399) went through these steps.
+
+  **Run the bundled script, in a background shell, rather than these steps
+  by hand.** It does all four, and the checks are code, so none is skipped:
+
+  ```
+  ~/.claude/skills/issue-director/bin/release-held-n8n.sh <on-merge-sync-run-id> <merge-sha> <workflow-id> "<workflow name>" workflows/<file>.json
+  ```
+
+  It exits 2 without dispatching if live differs from git at the merge's
+  parent or a new node carries `credentials`, and exits 3 if live differs
+  from git at the merge after the dispatch. It prints `active`, the node
+  count and settings before and after, for the evidence comment. On
+  2026-12-04 it released n8n-workflow#443 and #444 unattended.
 - Pass blocking questions on to the owner in short form, with the issue named.
   Before you recommend an option, check it against live data. On 2026-11-18 the
   director recommended reading a GitHub field (`closedByPullRequestsReferences`)

@@ -36,6 +36,10 @@ bin/gpu-batch-submit.py chain vt350-render --model ~/Documents/VT350/vt350-lite-
     --extra ~/Documents/VT350/vt350-ebox.FCStd --notify dvystrcil/<repo>#<n>   # export -> Blender
 # one Blender render of an export
 bin/gpu-batch-submit.py blender --input <export dir> --script <render.py> --notify dvystrcil/<repo>#<n> -- <args>
+# ONE read-only vt350 FreeCAD script on max-01 (homelab#2012): committed code at --sha (default HEAD),
+# sized per job; several run at once. --gui = under xvfb-run. --marker = the line that means success.
+bin/gpu-batch-submit.py freecad --script cad/passes/<pass>.py --input <model.FCStd> [--input ...] \
+    --memory 12Gi [--cpu 4] [--gui] [--env NAME=VALUE] [--marker 'verify: 0 problems'] --notify dvystrcil/<repo>#<n>
 
 # add --dry-run to see the job dirs and request without starting anything
 bin/gpu-batch-submit.py status <chain id or job-id> # read ONCE, later. exit 0 ok, 1 failed, 2 running, 3 refused, 4 none
@@ -80,6 +84,12 @@ between running it once in the session and building the step.
 
 - Comparing lane output with a laptop run: compare geometry or summaries,
   not bytes. FreeCAD's tessellation differs by CPU (homelab#1961 AC8).
-- Inside a pod `os.cpu_count()` is the node's (max-01: 32). Pin workers.
+- Inside a pod `os.cpu_count()` is the node's (max-01: 32). Pin workers
+  (`freecad` sets `VT350_WORKERS` from `--cpu`).
+- `freecad --memory` is the request AND the limit: size it from the job's
+  measured peak (`heavy-run.sh` reports one), not a guess. Too low is
+  OOM-killed; too high keeps other runs off max-01.
+- `freecad` runs the script as committed at `--sha`, so commit the edit
+  first; an uncommitted change never reaches the pod.
 - The report's `image` field is empty for chain jobs until
   dvystrcil/gpu-batch#16 is fixed.

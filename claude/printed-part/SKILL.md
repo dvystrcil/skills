@@ -87,6 +87,27 @@ tree the owner can edit by hand:
 - **Renders:** `platform/render/render.py` (Blender: `blender -b -P render.py -- <export dir> <out dir> <samples>`, with a
   scene.json of buckets and views). A part alone, and in place with what it holds.
 - **3D in the browser:** `platform/fcviewer/fcvpush.py <name> <file>` pushes to the self-hosted viewer.
+- **The assembly is a build guide** (owner 2026-12-05: someone making it from the gallery needs the parts list and to
+  see how it goes together with the explode slider). In the assembly `.FCStd` the script pushes:
+  - **Fasteners are the Fasteners workbench's parts** (`FastenersCmd.FSScrewObject`: ISO 7380-1, ISO 4762, ISO 4032...),
+    never drawn cylinders, and every screw that holds the part has its nut. Fasteners rewrites `Label` on recompute:
+    the role goes in `Label2`/a property, and a group per screw + nut names it. Check each is clear of the printed
+    parts and on its screw's axis.
+  - **The tree is the sub-assemblies** (what gets put together first), with stand-ins (desk, keyboard, cables) in
+    their own group.
+  - **`BOM`** (`App::PropertyString`) on every part to buy or print: fc-viewer's parts list counts them (fc-viewer#24).
+  - **`ExplodeDirection`** (`App::PropertyVector`, mm at the full slider): screws back out along their axes, boards off
+    standoffs, parts off what they sit on; `0,0,0` pins groups and stand-ins. Check at the full slider that every
+    screw backs out along its axis and no two parts overlap, then look at it in the viewer itself.
+  - Example: `~/Code/cyd-media-remote/cad/kbmount_fc.py` (`make_fastener`, `annotate_build`, `check_explode`).
+- **Licence** (owner 2026-12-05, "especially important for gallery where its public facing"): models, and the
+  scripts that build them, are **CC BY-NC 4.0** (the owner's Printables licence), so running the script can't sidestep
+  the NC; other code stays MIT; vt350 stays GPL-3.0-or-later. Every saved `.FCStd` gets FreeCAD's own
+  `doc.License = "CC-BY-NC-4.0"`, `doc.LicenseURL`, `doc.CreatedBy = "dvystrcil"` (the default is "All rights
+  reserved"): check the saved file's `Document.xml`, not the doc in memory. A vendor's model inside keeps its own
+  terms as `License`/`LicenseURL` strings on its object (kept, labelled). The repo declares it in `REUSE.toml`
+  (`cad/**` override) with `LICENSES/`. fc-viewer shows all of it (fc-viewer#25). Example: `cyd_plate.py`
+  `licence()` / `vendor_licence()`.
 - **A drawing:** the owner reads drafting drawings. Offer a dimensioned third-angle sheet, with the print-bed face
   marked by a heavy line with ticks ("0.5 chamfer only"); example: `notes/reference/dock-end-bracket.html`.
 - The owner judges from the renders before the part is final. A change goes into the script or into the part's

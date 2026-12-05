@@ -32,10 +32,34 @@ APP=/home/dan/FreeCAD/FreeCAD_26.3-Linux-x86_64.AppImage
 Every FreeCAD and Blender run goes through `heavy-run.sh`, which runs heavy jobs one at a time, and a hook blocks them
 outside it. Use `xvfb-run` so no window opens on the owner's screen. Give a script a distinctive name ending `_fc.py`.
 
-**Template:** `~/Code/vt350/cad/studies/dancer_wear_rig_fc.py`, a standalone part study. It builds the solid, checks
+**Template:** `~/Code/vt350/cad/studies/dancer_wear_rig_fc.py`, a standalone part study (its solid is built directly; build a new part's geometry as a history instead, 1b). It builds the solid, checks
 it (`check(ok, msg)` lines into a log), print-chamfers it, writes one STL per part in its print orientation, slices
 it, and ends `OK` or fails. Copy its shape: a header saying what the part is, how to run it and where the output goes;
 then build, checks, STL, slice.
+
+## 1b. Build it as a history, not a finished solid (owner 2026-12-04)
+
+Every new part is built with `platform/freecad/paramdoc.py` (vt350#402), so the saved `.FCStd` opens with a feature
+tree the owner can edit by hand:
+
+- **Parameters** in a spreadsheet: `P = pd.params(doc, {"LEG_W": (50.0, "width across the keyboard"), ...})`. Each
+  `P.NAME` is a `Ref` (value + expression); arithmetic on Refs keeps both, so derived sizes stay bound to the sheet.
+  Names must not be unit symbols or look like cells (`W`, `L`, `A`, `R1` are refused): use `LEG_W`, `RAD_A`.
+- **Sketches**, fully constrained, driven by the sheet: `pd.outline(body, name, pd.frame(origin, u, v), corners)` for an
+  orthogonal outline with rounded corners (leave a straight between two rounds on one edge), `pd.circles(...)` for holes.
+- **Features**: `pd.pad(body, sketch, P.X, symmetric=...)`, `pd.pocket(body, sketch)` (through all) or `depth=`.
+- **Print preparation stays out of the tree**: teardrops/steep points on flat holes, print chamfers and the cast rounds
+  are baked onto the body's result in the script and saved beside the history as `Baked_*` objects. They depend on the
+  print orientation and the printer profile, and OCC refuses some of them; a feature failing mid-tree would break
+  every edit after it.
+- **Edits come back through the script**: a `<PART>_FROM=<edited .FCStd>` variable makes the script read the file's
+  sheet (its own numbers follow), recompute the body, check that every sketch is still fully constrained and every
+  feature recomputes, then bake, check, write STL/STEP and slice as usual. The script stays the source of the checks;
+  the file is the source of the geometry once the owner has edited it.
+- Write the part's files: `<part>.FCStd` (history + baked), `<part>.step` and `<part>.stl` (as printed), plus an
+  `-inplace` STEP in the assembly frame.
+- Example: `~/Code/cyd-media-remote/cad/kbmount_fc.py` (`leg_body()`, `leg_print_points()`, `check_history()`,
+  `KBMOUNT_LEG_FROM`). An older part built as plain solids (`stand_fc.py`, the plate) is converted when it is next changed.
 
 ## 2. Style the owner wants (standing preferences)
 
@@ -65,7 +89,8 @@ then build, checks, STL, slice.
 - **3D in the browser:** `platform/fcviewer/fcvpush.py <name> <file>` pushes to the self-hosted viewer.
 - **A drawing:** the owner reads drafting drawings. Offer a dimensioned third-angle sheet, with the print-bed face
   marked by a heavy line with ticks ("0.5 chamfer only"); example: `notes/reference/dock-end-bracket.html`.
-- The owner judges from the renders before the part is final. Changes go back into the script, never into a hand-edited file.
+- The owner judges from the renders before the part is final. A change goes into the script or into the part's
+  history file (its sheet, a sketch), and the script re-runs its checks on it (1b); never into a baked solid or an STL.
 
 ## 5. Where things go
 

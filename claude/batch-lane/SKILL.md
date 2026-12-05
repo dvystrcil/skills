@@ -1,6 +1,6 @@
 ---
 name: batch-lane
-description: Hand long-running, read-only work (FreeCAD runs, vt350 refresh/sweeps, clash checks, Blender renders, anything a session would sit and wait on for minutes) to the cluster batch lane with `homelab/bin/gpu-batch-submit.py` — it returns at once and the result arrives as ONE GitHub comment. Use before running or babysitting such work in the session or on the laptop, and before polling a job.
+description: Hand long-running, read-only work (FreeCAD runs, vt350 refresh/sweeps, clash checks, Blender renders, cad_replay scoring of a part script plus its Orca slice, anything a session would sit and wait on for minutes) to the cluster batch lane with `homelab/bin/gpu-batch-submit.py` — it returns at once and the result arrives as ONE GitHub comment. Use before running or babysitting such work in the session or on the laptop, and before polling a job.
 script: null
 args: []
 ---
@@ -40,11 +40,71 @@ bin/gpu-batch-submit.py blender --input <export dir> --script <render.py> --noti
 # sized per job; several run at once. --gui = under xvfb-run. --marker = the line that means success.
 bin/gpu-batch-submit.py freecad --script cad/passes/<pass>.py --input <model.FCStd> [--input ...] \
     --memory 12Gi [--cpu 4] [--gui] [--env NAME=VALUE] [--marker 'verify: 0 problems'] --notify dvystrcil/<repo>#<n>
+# ONE FreeCAD part script from ANY repo (default --src ~/Code/cyd-media-remote), vt350 mounted read-only
+# at --vt350-sha, then an Orca slice of the STLs it writes, in one Job on max-01 (homelab#2815).
+# --overlay-file = an edited copy to run in place of the committed script. --report/--stl are bare
+# file names in the script's STAND_OUT. --memory sizes FreeCAD only (default 8Gi; the slice has 4Gi).
+bin/gpu-batch-submit.py cad-replay --payload-script cad/kbmount_fc.py [--overlay-file edited.py] \
+    --report kbmount-report.txt --stl kbmount-leg.stl --stl kbmount-plate.stl \
+    [--src ~/Code/cyd-media-remote --src-sha 19247f1 --vt350-sha 3bb060f --memory 10Gi] --notify dvystrcil/<repo>#<n>
 
 # add --dry-run to see the job dirs and request without starting anything
 bin/gpu-batch-submit.py status <chain id or job-id> # read ONCE, later. exit 0 ok, 1 failed, 2 running, 3 refused, 4 none
 # status <chain id> takes the id `chain` prints: every step in order, exit = worst step's
 ```
+
+## Which command
+
+Use `cad-replay` instead of `freecad` when the script is a standalone part
+script outside vt350, or an edited copy of one, and you need its STLs
+sliced. Use `freecad` for a vt350 pass over a model file.
+
+| The work | Command | Why not the others |
+|---|---|---|
+| a vt350 pass over a model (`cad/passes/*.py`, `--input *.FCStd`) | `freecad` | — |
+| a standalone part script (cyd-media-remote's `cad/*_fc.py`, or an LLM-edited copy of one) that must also **slice** | `cad-replay` | `freecad` points `VT350_REPO` at the script's own repo, has no `--overlay-file`, and never slices |
+| render an export | `blender`, or `chain vt350-render` | — |
+| refresh/sweep/print-area of a vt350 model | `chain vt350-refresh` | — |
+
+`cad-replay` stages `--payload-script`'s top-level directory of `--src` at
+`--src-sha` (siblings such as `cyd_plate.py` come along) and vt350's
+`platform/`, `cad/`, `parts/` at `--vt350-sha`. FreeCAD runs as the Job's
+init container and always exits 0: a script whose checks fail is a result,
+and the slice still runs. The verdict step reads `--report` (FreeCAD
+swallows `print()`), prints one `CAD-REPLAY {json}` line, and fails unless
+`RESULT OK` and the slice is OK. Template: dvystrcil/gpu-batch#69;
+submitter: dvystrcil/homelab#2818.
+
+## Scoring a sweep: model-testing's `cad_replay_score.py`
+
+To score a sweep's cad_replay scripts, don't loop over `cad-replay` by
+hand. `benchmarks/cad_replay_score.py` in `~/Code/model-testing` does it
+(dvystrcil/model-testing#195), using the same images, parsers and
+`scores.jsonl`/`summary.md` as the laptop docker run:
+
+```bash
+cd ~/Code/model-testing
+python3 benchmarks/cad_replay_score.py sweep_*.jsonl --out /tmp/cadscore --lane submit    # returns at once
+python3 benchmarks/cad_replay_score.py sweep_*.jsonl --out /tmp/cadscore --lane collect   # later
+```
+
+- `--lane submit` runs `gpu-batch-submit.py cad-replay` once for each distinct
+  unscored script, with the script as `--overlay-file` and the payload's
+  pinned cyd and vt350 commits. It records the job ids in
+  `<out>/lane-jobs.json`, so running submit again doesn't resubmit. It passes
+  no `--notify`, so **no comment comes back**. The results are in the job
+  dirs on the work share.
+- `--lane collect` scores the jobs that have finished. It **exits 2, with
+  no summary, while any job is still running**. Run it again in a later
+  turn; don't loop on it. A job that died without a `status.json` (for
+  example an OOM in the init container) shows as "still running" forever,
+  so run `gpu-batch-submit.py status <job>` once to find out why.
+- `--lane` scores sweep JSONL only. A `--reference` goes through a one-row
+  JSONL or a direct `cad-replay`. `--lane-memory` (default 10Gi) sizes
+  FreeCAD.
+
+On the 2026-12-05 printed-part sweep, the lane matched all 24 laptop rows
+on `result`, `checks_ok`, `checks_fail` and `slice_ok`.
 
 Prerequisites: the TrueNAS media share mounted at `/mnt/nfs/media`, prod
 kubectl rights (they mint the per-run token), and the Infisical login (the
@@ -91,5 +151,12 @@ between running it once in the session and building the step.
   OOM-killed; too high keeps other runs off max-01.
 - `freecad` runs the script as committed at `--sha`, so commit the edit
   first; an uncommitted change never reaches the pod.
+- `cad-replay` stages the vt350 tree once per commit, in
+  `<share>/cad-replay-trees/vt350-<sha>`. The first submit on a new
+  `--vt350-sha` takes ~3 min; later ones take ~2 s. Nothing prunes these
+  trees (~130 MB each).
+- `cad-replay` also runs only committed code (`--src-sha`, `--vt350-sha`,
+  default HEAD). An edit to score goes in `--overlay-file`, not the
+  working tree.
 - The report's `image` field is empty for chain jobs until
   dvystrcil/gpu-batch#16 is fixed.

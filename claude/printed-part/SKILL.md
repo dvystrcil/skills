@@ -100,6 +100,14 @@ tree the owner can edit by hand:
     standoffs, parts off what they sit on; `0,0,0` pins groups and stand-ins. Check at the full slider that every
     screw backs out along its axis and no two parts overlap, then look at it in the viewer itself.
   - Example: `~/Code/cyd-media-remote/cad/kbmount_fc.py` (`make_fastener`, `annotate_build`, `check_explode`).
+- **Licence** (owner 2026-12-05, "especially important for gallery where its public facing"): models, and the
+  scripts that build them, are **CC BY-NC 4.0** (the owner's Printables licence), so running the script can't sidestep
+  the NC; other code stays MIT; vt350 stays GPL-3.0-or-later. Every saved `.FCStd` gets FreeCAD's own
+  `doc.License = "CC-BY-NC-4.0"`, `doc.LicenseURL`, `doc.CreatedBy = "dvystrcil"` (the default is "All rights
+  reserved"): check the saved file's `Document.xml`, not the doc in memory. A vendor's model inside keeps its own
+  terms as `License`/`LicenseURL` strings on its object (kept, labelled). The repo declares it in `REUSE.toml`
+  (`cad/**` override) with `LICENSES/`. fc-viewer shows all of it (fc-viewer#25). Example: `cyd_plate.py`
+  `licence()` / `vendor_licence()`.
 - **A drawing:** the owner reads drafting drawings. Offer a dimensioned third-angle sheet, with the print-bed face
   marked by a heavy line with ticks ("0.5 chamfer only"); example: `notes/reference/dock-end-bracket.html`.
 - The owner judges from the renders before the part is final. A change goes into the script or into the part's

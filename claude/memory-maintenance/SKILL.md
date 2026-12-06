@@ -75,6 +75,8 @@ It never writes. Exit 0 = clean, 1 = findings, 2 = usage / no `MEMORY.md`.
    project status, `reference_*`, and narrow app-specific gotchas. Keep
    behavioural `feedback_*` guards. `--names-only` output goes to the archiver
    unchanged (`| xargs -d '\n' archive-memory-lines.py ... --dry-run`).
+   Before archiving a rule that redirects work ("use Y, never build X"),
+   give its file a `triggers:` list (see Archive recall), or keep it indexed.
 2. **Archive with the script**, never by hand. Names are the link text,
    `- [name](file.md)`:
 
@@ -172,6 +174,21 @@ The matching is deterministic, with no model call. An entry needs **two
 matching words that are rare** across the archive (in at most 1% of entries,
 minimum 3). Prompts over 40 distinct words are skipped. On 120 real prompts
 this put a block on 6 of them, against 18 of 30 for "any two matching words".
+
+**`triggers:` for redirect rules.** A "don't build X, use Y" rule is asked
+for in X's words, and the prompt never names Y, so the keyword match misses
+it. On 2026-12-05 the archived model-testing rule was not recalled for "can
+we run a one off test?", and a scratch harness got built instead. Put the
+words the request will use in the topic file's frontmatter:
+
+```yaml
+triggers: [sweep, one off test, model test, benchmark]
+```
+
+A prompt that contains one (whole word, case ignored, hyphen = space,
+plural `s` allowed) recalls the entry on its own, ahead of keyword hits. The
+40-word cap still applies: long prompts are mostly pastes. Keep triggers specific: each one fires on every
+prompt that uses it.
 
 ## History + backup (hourly)
 

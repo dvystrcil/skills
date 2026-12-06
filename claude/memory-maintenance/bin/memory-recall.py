@@ -33,6 +33,17 @@ archive: 8 of 14 hand-written archived targets (first tier alone: 4), and on
 30 stand-in prompts it fired 4 times, every entry relevant. Scores below 17
 were mostly noise. Same length cap; first-tier hits are listed first.
 
+A tier before both: `triggers:` in a topic file's frontmatter, a list of
+words or phrases (`triggers: [sweep, one off test]`, at top level or under
+`metadata:`, inline or as a `- item` block). A prompt that contains one as a
+whole word, case ignored, a space matching a space or hyphen and a trailing
+plural `s` allowed, recalls that entry on its own. It skips the rare-word gate
+but not the length cap (on 3,953 past prompts, 14 of 16 short-prompt fires
+were relevant; the 44 long ones were mostly pastes). Its hits come first. It exists for "don't build X, use
+Y" rules: the prompt is in X's words and never names Y, so neither keyword tier
+can match it. On 2026-12-05 "can we run a one off test?" and "can we run a
+sweep?" missed the archived model-testing rule, and a scratch harness got built.
+
 Skipped: entries whose file is also linked from MEMORY.md (already loaded),
 lines whose file is gone, and duplicate lines for one file.
 
@@ -113,6 +124,40 @@ def description(path: Path) -> str:
     return m.group(1) if m else ""
 
 
+TRIGGERS_INLINE = re.compile(r"^\s*triggers:\s*\[(.*)\]\s*$", re.M)
+TRIGGERS_BLOCK = re.compile(r"^(\s*)triggers:\s*\n((?:\1\s+-\s*.*(?:\n|$))+)", re.M)
+
+
+def triggers(path: Path) -> list[str]:
+    """The `triggers:` list in a topic file's frontmatter, lowercased."""
+    try:
+        text = path.read_text(errors="replace")
+    except OSError:
+        return []
+    if not text.startswith("---"):
+        return []
+    head = text.split("\n---", 1)[0] + "\n"
+    items: list[str] = []
+    m = TRIGGERS_INLINE.search(head)
+    if m:
+        items = m.group(1).split(",")
+    else:
+        m = TRIGGERS_BLOCK.search(head)
+        if m:
+            items = [ln.split("-", 1)[1] for ln in m.group(2).splitlines() if ln.strip()]
+    out = []
+    for t in items:
+        t = t.strip().strip("'\"").strip().lower()
+        if t:
+            out.append(t)
+    return out
+
+
+def trigger_pattern(phrase: str) -> re.Pattern:
+    parts = [re.escape(w) for w in re.split(r"[\s-]+", phrase) if w]
+    return re.compile(r"(?<![a-z0-9])" + r"[\s-]+".join(parts) + r"s?(?![a-z0-9])")
+
+
 def body(path: Path) -> str:
     """The topic file after its frontmatter."""
     try:
@@ -125,7 +170,7 @@ def body(path: Path) -> str:
     return text
 
 
-def entries(mem: Path) -> list[tuple[str, str, str, set[str], Counter]]:
+def entries(mem: Path) -> list[tuple[str, str, str, set[str], Counter, list[str]]]:
     archive = mem / "MEMORY-ARCHIVE.md"
     if not archive.is_file():
         return []
@@ -144,7 +189,7 @@ def entries(mem: Path) -> list[tuple[str, str, str, set[str], Counter]]:
         head = tokens(" ".join((m.group("name"), m.group("hook"), description(mem / f))))
         # The second tier's document: the head counts twice, like a title field.
         doc = Counter(head * 2 + tokens(body(mem / f)))
-        out.append((f, m.group("name"), m.group("hook"), set(head), doc))
+        out.append((f, m.group("name"), m.group("hook"), set(head), doc, triggers(mem / f)))
     return out
 
 
@@ -152,9 +197,12 @@ def recall(mem: Path, prompt: str, limit: int = LIMIT) -> list[Hit]:
     ents = entries(mem)
     if not ents:
         return []
+    low = prompt.lower()
+    trig = [Hit(f, mem / f, name, hook, 0.0) for f, name, hook, *_, tr in ents
+            if any(trigger_pattern(t).search(low) for t in tr)]
     n = len(ents)
     df: dict[str, int] = {}
-    for _, _, _, ws, _ in ents:
+    for _, _, _, ws, *_ in ents:
         for w in ws:
             df[w] = df.get(w, 0) + 1
     q = words(prompt)
@@ -162,7 +210,7 @@ def recall(mem: Path, prompt: str, limit: int = LIMIT) -> list[Hit]:
         return []
     rare = max(RARE_MIN_DF, math.ceil(n * RARE_FRACTION))
     hits = []
-    for f, name, hook, ws, _ in ents:
+    for f, name, hook, ws, *_ in ents:
         common = q & ws
         if sum(1 for w in common if df[w] <= rare) < MIN_RARE:
             continue
@@ -173,18 +221,19 @@ def recall(mem: Path, prompt: str, limit: int = LIMIT) -> list[Hit]:
     # a high score. It finds prompts that use a memory's own words rather than
     # its index line. Its gate is a score, not the rare-word count: body text
     # makes every word more common, and that count then rejects nearly all.
-    first = {h.file for h in hits}
+    first = {h.file for h in trig + hits}
+    hits = [h for h in hits if h.file not in {t.file for t in trig}]
     body_hits = [h for h in bm25(mem, ents, q) if h.file not in first and h.score >= BODY_MIN_SCORE]
     body_hits.sort(key=lambda h: (-h.score, h.file))
-    return (hits + body_hits)[:limit]
+    return (trig + hits + body_hits)[:limit]
 
 
 def bm25(mem: Path, ents: list, q: set[str]) -> list[Hit]:
     n = len(ents)
-    avg = sum(sum(doc.values()) for *_, doc in ents) / n or 1.0
-    df: Counter = Counter(w for *_, doc in ents for w in doc)
+    avg = sum(sum(e[4].values()) for e in ents) / n or 1.0
+    df: Counter = Counter(w for e in ents for w in e[4])
     out = []
-    for f, name, hook, _, doc in ents:
+    for f, name, hook, _, doc, _ in ents:
         length = sum(doc.values())
         score = 0.0
         for w in q:

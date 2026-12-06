@@ -7,7 +7,7 @@
 # don't exist under claude/<name>/ are assumed to come from a different
 # source (e.g. Anthropic's skill registry) and the install logs a note.
 #
-# Homelab-specific skills (homelab-memory, homelab-memory-pg, homelab-secrets,
+# Homelab-specific skills (homelab-memory, homelab-secrets,
 # homelab-image-updater, owui-import-pipeline, owui-memory-loader,
 # pgo-pre-upgrade-backup, upgrade-validate, n8n-import-workflow,
 # devops-engineer) are intentionally OMITTED — they reference infrastructure

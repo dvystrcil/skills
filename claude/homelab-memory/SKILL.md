@@ -1,13 +1,13 @@
 ---
 name: homelab-memory
-description: File-backed memory CLI (workstation-only). For cluster MCP contexts, use [[homelab-memory-pg]] instead — the file-backed store doesn't exist on cluster pods. This skill is sentinel-mode for the cluster MCP dispatcher; the bash script still works for direct laptop-side invocation.
+description: File-backed memory CLI (workstation-only). No cluster-MCP equivalent exists; the Postgres-backed homelab-memory-pg was retired with the custom memory system (homelab#415). This skill is sentinel-mode for the cluster MCP dispatcher; the bash script still works for direct laptop-side invocation.
 script: null
 args: []
 ---
 
 # Homelab Memory (file-backed, workstation-only)
 
-> **Status note (2026-05-26, homelab#233):** This skill is **sentinel mode** for the cluster-resident MCP server — the dispatcher will not register it as a tool. The underlying bash script at `bin/homelab-memory.sh` still works when invoked directly from a workstation shell (Claude Code, opencode local bash tool, manual CLI). For cluster MCP dispatch — i.e. when called from OWUI, in-cluster opencode, or laptop-via-Tailscale — use [[homelab-memory-pg]] which is Postgres-backed and works in cluster context.
+> **Status note (2026-05-26, homelab#233):** This skill is **sentinel mode** for the cluster-resident MCP server — the dispatcher will not register it as a tool. The underlying bash script at `bin/homelab-memory.sh` still works when invoked directly from a workstation shell (Claude Code, opencode local bash tool, manual CLI). There is no cluster-MCP equivalent: the Postgres-backed `homelab-memory-pg` was retired with the custom memory system (homelab#415); OWUI uses its native memory.
 
 You are reading from or writing to the homelab's shared memory store via the file-backed CLI. The store is `~/.claude/projects/-home-dan-Code/memory/` — same directory Claude Code's auto-memory writes to.
 
@@ -24,7 +24,7 @@ The auto-memory rules from the system prompt still apply. Don't save things deri
 
 ## When NOT to use it
 
-- **From cluster MCP dispatch context.** The file-backed store doesn't exist on cluster pods. Use `homelab-memory-pg` instead.
+- **From cluster MCP dispatch context.** The file-backed store doesn't exist on cluster pods, and there is no cluster equivalent (homelab#415).
 - **Ephemeral, conversation-scoped notes** — they live in the conversation, not in memory.
 - **High-cardinality logs / metrics** — Loki and Prometheus, not memory.
 - **Secrets** — Infisical, not memory. The files are plaintext markdown.
@@ -91,11 +91,10 @@ How to apply: when this knowledge is relevant.
 EOF
 ```
 
-For OWUI filter functions calling this CLI: shell out from Python with `subprocess.run([..., "homelab-memory.sh", "list"], capture_output=True, text=True, check=True)`. **But prefer `homelab-memory-pg` if the call is from an in-cluster Python context** — file-backed won't work.
+For OWUI filter functions calling this CLI: shell out from Python with `subprocess.run([..., "homelab-memory.sh", "list"], capture_output=True, text=True, check=True)`. This does not work from an in-cluster Python context: the file-backed store is not there.
 
 ## See also
 
-- Postgres-backed sibling: [[homelab-memory-pg]] — the cluster-MCP-dispatchable version.
 - Script source: `bin/homelab-memory.sh` — full AI metadata header at top.
 - Tests: `/home/dan/Code/homelab/bin/tests/test_homelab_memory.sh` (16 cases, all green).
 - Architecture: `/home/dan/Code/homelab/architecture/local-ai-stack.md` — Tier 1's "memory injection" piece.

@@ -263,5 +263,65 @@ class CliTest(Base):
             self.assertEqual((rc, out), (0, ""), argv)
 
 
+class TriggerTest(Base):
+    """`triggers:` in a topic file's frontmatter: phrases that recall it on their own.
+
+    A "don't build X, use Y" rule is asked for in X's words, and the person
+    never names Y. On 2026-12-05 the archived rule "model sweeps live in
+    model-testing" was not recalled for "can we run a one off test?" or "can
+    we run a sweep?": neither prompt shared two rare words with its index
+    line. A scratch harness got built instead. The memory's author knows those
+    words, so the file can list them.
+    """
+
+    def setUp(self):
+        super().setUp()
+        with (self.mem / "MEMORY-ARCHIVE.md").open("a") as f:
+            f.write("- [sweeps-live-in-testing](feedback_sweeps.md) — model comparisons go in dvystrcil/model-testing\n")
+        (self.mem / "feedback_sweeps.md").write_text(
+            "---\nname: sweeps\ndescription: model comparisons go in model-testing\n"
+            'triggers: [sweep, one off test, "benchmark", model test]\n'
+            "metadata:\n  type: feedback\n---\n\nbody\n")
+
+    def test_one_trigger_word_recalls_the_entry(self):
+        self.assertEqual(self.names("can we run a sweep?"), ["feedback_sweeps.md"])
+
+    def test_trigger_phrase_matches_across_hyphen_and_case(self):
+        self.assertEqual(self.names("Can we run a one-off test of this model?"), ["feedback_sweeps.md"])
+        self.assertEqual(self.names("can we run a one off test?"), ["feedback_sweeps.md"])
+
+    def test_trigger_plural(self):
+        self.assertEqual(self.names("run the sweeps again"), ["feedback_sweeps.md"])
+
+    def test_trigger_is_a_whole_word(self):
+        # "sweeper" and "testing" must not fire "sweep" / "model test".
+        self.assertEqual(self.names("the street sweeper"), [])
+        self.assertEqual(self.names("model testing ideas"), [])
+
+    def test_trigger_hits_rank_first(self):
+        hits = self.names("benchmark the monthly restic restore")
+        self.assertEqual(hits[0], "feedback_sweeps.md")
+        self.assertIn("project_restic_restore.md", hits)
+
+    def test_trigger_obeys_the_length_cap(self):
+        # Measured 2026-12-06 on 3,953 past prompts: 16 short prompts fired a
+        # trigger, 14 relevant; 44 long ones did, nearly all pastes and agent
+        # messages. So the cap applies to triggers too.
+        long = "please do a sweep " + " ".join(f"word{i}x" for i in range(60))
+        self.assertEqual(self.names(long), [])
+
+    def test_triggers_under_metadata_and_block_list(self):
+        (self.mem / "feedback_sweeps.md").write_text(
+            "---\nname: sweeps\ndescription: d\nmetadata:\n  type: feedback\n"
+            "  triggers:\n    - sweep\n    - 'one off test'\n---\n\nbody\n")
+        self.assertEqual(self.names("one off test please"), ["feedback_sweeps.md"])
+        self.assertEqual(self.names("a sweep"), ["feedback_sweeps.md"])
+
+    def test_no_trigger_in_body_text(self):
+        # Only frontmatter counts: a "triggers:" line in prose is not a field.
+        (self.mem / "project_c1.md").write_text(topic("k8s") + "triggers: [drain]\n")
+        self.assertEqual(self.names("drain it"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -44,6 +44,17 @@ spec:
                     secretKeyRef:
                       name: owui-postgres-app
                       key: fqdn-uri
+              # D-022 (homelab#2912): a memory limit, a CPU request, no CPU
+              # limit. The 7d Prometheus peak (8.7Mi) is not usable: a run takes
+              # ~10s and cAdvisor is scraped every 10s. Measured locally instead:
+              # `pip install psycopg2-binary` in python:3.12-alpine peaks at
+              # 54Mi RSS (2026-12-09).
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 96Mi
+                limits:
+                  memory: 256Mi
               volumeMounts:
                 - name: skills
                   mountPath: /skills

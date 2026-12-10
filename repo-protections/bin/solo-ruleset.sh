@@ -76,6 +76,7 @@ declare -A DIRECT_PUSH_APPS=(
   [dvystrcil/story-mcp]="3693085"
   [dvystrcil/string-tools]="3693085"
   [dvystrcil/sweep-mcp]="3693085"
+  [dvystrcil/tinyworkbench-mcp]="3693085"
   [dvystrcil/tor-character-mcp]="3693085"
   [dvystrcil/tor-campaign-mcp]="3693085"
   [dvystrcil/tor-dice]="3693085"

@@ -290,6 +290,12 @@ approves the shortlist, you review every result, and the owner merges.
   as theirs.
 - Run `gh pr ready` only when the PR is finished and every check is green. The
   owner merges.
+- **Give every ready PR one explicit merge label:** "safe to merge",
+  "safe to merge, deploys on merge", or "needs <prerequisite> first". A bare
+  "deploys live" reads as a warning. On 2026-12-13 the owner merged
+  wiki-mcp-docker#64 and then asked whether that note had meant it would break
+  something. It hadn't: the agent had already shown that 0 of 132 writable
+  pages would be refused.
 - **When the owner hands you their approvals** ("work through any approvals,
   leave the PRs for me"), make the agents' judgment calls yourself, then write
   each decision and its reason into the issue body or a comment. That way the
@@ -381,6 +387,20 @@ approves the shortlist, you review every result, and the owner merges.
   scraped zero targets (promtool tests only rule expressions), and the
   external probe got Cloudflare's bot challenge from GitHub-hosted runners.
   Each needed a fix PR (cloudflare#33, homelab#2413).
+- **A new MCP tool doesn't reach twui chats until the twui pod restarts.**
+  twui re-reads the hints of tools it already knows, but it hands the model a
+  new tool only after a reconnect. The homelab deployment sets its MCP servers
+  in code (`mcp: (in code)`, `/config` read-only), so the MCP panel can't save
+  them, and the "reconnect from the MCP panel" its warning suggests never
+  happens. On 2026-12-13 tinyworkbench-mcp-docker#2's live check prompted
+  twice: the model, which had never seen the new `grep` tool, called `run` with
+  a shell grep instead. Before a chat-based AC check for a new tool:
+  1. Get the owner's OK to run
+     `kubectl -n tinywebui-fork rollout restart deploy/tinywebui`, then check
+     that the startup line `tools: N from M MCP server(s)` shows no errors.
+  2. Have the owner test in a **new** chat.
+  3. If an approval card appears, read its first word (the tool name) before
+     you conclude that the hint failed.
 - **Check that each merged PR's description matches its diff.** Compare the
   description with `gh pr diff <n> --name-only`. An agent can give a PR the wrong
   description (in the first run, homelab#2383 carried #2384's text). If one is

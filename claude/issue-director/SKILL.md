@@ -387,6 +387,17 @@ approves the shortlist, you review every result, and the owner merges.
   scraped zero targets (promtool tests only rule expressions), and the
   external probe got Cloudflare's bot challenge from GitHub-hosted runners.
   Each needed a fix PR (cloudflare#33, homelab#2413).
+- **Before you run a merged play or script live, fetch, then prove the merge is
+  in your checkout.** Make the run worktree in the same command as a fresh
+  `git fetch`. Then run
+  `git merge-base --is-ancestor <merge-sha> HEAD && echo INCLUDED || echo MISSING`.
+  A bare `&& echo` prints nothing when the merge is missing, and silence is easy
+  to misread as success. On 2026-12-13 (ansible#165 AC3) the director built the
+  run worktree from an `origin/main` fetched before the merge. The play it ran was the
+  old one, `changed=0` on every host. Only the zero gave it away. It was
+  harmless because the old play was idempotent, but a non-idempotent play would
+  have re-applied old state. Check the play's RECAP against what the PR
+  should change before you post evidence.
 - **A new MCP tool doesn't reach twui chats until the twui pod restarts.**
   twui re-reads the hints of tools it already knows, but it hands the model a
   new tool only after a reconnect. The homelab deployment sets its MCP servers

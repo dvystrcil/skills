@@ -123,6 +123,13 @@ approves the shortlist, you review every result, and the owner merges.
      `git -C ~/Code/<repo> worktree add ~/Code/<repo>-wt-<issue> -b <branch> origin/<default-branch>`.
   3. Work only inside `~/Code/<repo>-wt-<issue>`. Never change the main checkout,
      which may hold the owner's uncommitted work.
+- **Base the branch on the branch that ships, which may not be the default.**
+  Before you brief, find what the deploy builds from. For `tinywebui-fork` it is
+  `FORK_BRANCH` in `dvystrcil/tinywebui-fork-docker`'s `fork.env`
+  (`feat/model-mcp-servers`), not `main`. Put that branch in step 2 and in
+  `gh pr create --base`. On 2026-12-13 two PRs (tinywebui-fork#52, #55) were
+  briefed off `main`, merged green, and shipped nothing. #52 needed a port PR
+  (#56) with conflict resolution before it could be released.
 - Remove each worktree yourself, as director, once its PR is merged or closed
   (`git -C ~/Code/<repo> worktree remove …`, then delete the local branch).
 - Two agents must never share a repo's worktree. Agents in the same repo each get

@@ -97,6 +97,10 @@ declare -A LICENSE_EXCEPTIONS=(
   # GPL-3.0 or CC BY-NC-SA. Owner decision, vt350#122 phase 1 (vt350#130),
   # kept on 2026-11-11.
   [dvystrcil/vt350]="GPL-3.0"
+  # GPL-3.0-or-later: the FreeCAD service behind fc-viewer's Make solid runs
+  # vt350's GPL stl2solid.py; fc-viewer stays MIT by calling it over HTTP.
+  # Owner decision 2026-12-15 (fc-viewer#44, decision 2).
+  [dvystrcil/fc-convert]="GPL-3.0"
   # NONE = deliberately no license yet. An OrcaSlicer derivative: its own
   # docs/licensing-and-provenance.md blocks a top-level LICENSE until the
   # third-party inventory is done (AGPL-3.0-only is only the provisional

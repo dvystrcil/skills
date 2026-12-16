@@ -79,6 +79,8 @@ in `bin/audit.sh`, with the decision it came from. The audit then wants
 exactly that SPDX id: drifting away from it is still a ✗. Today:
 `dvystrcil/vt350` = GPL-3.0 (GPL-3.0-or-later for our own work; its
 vendored/remixed parts are GPL-3.0 or CC BY-NC-SA — vt350#130).
+`dvystrcil/fc-convert` = GPL-3.0 (it runs vt350's GPL converter; fc-viewer
+calls it over HTTP and stays MIT — fc-viewer#44, 2026-12-15).
 `NONE` records "deliberately no license yet": the LICENSE file must then be
 absent too, and one appearing is a ✗ (update the exception). Today:
 `dvystrcil/quality-first-slicer` = NONE (an OrcaSlicer derivative; its

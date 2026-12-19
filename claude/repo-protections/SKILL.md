@@ -171,8 +171,13 @@ blocks GitHub's "Sync fork", which fast-forwards the default branch directly.
 > scripts now treat that 403 as a **failure**: it means the Pro plan lapsed.
 >
 > **`enforce_admins: false` is weaker than it looks on a solo account.** It
-> exempts admins from *every* rule, direct pushes to `main` included — and
-> every agent session acts with the owner's admin credential. So classic
+> exempts admins from the review and status-check rules, so a direct push to
+> `main` gets through — and every agent session acts with the owner's admin
+> credential. It does **not** exempt them from `allow_force_pushes: false`: a
+> force-push is refused for admins too ("Cannot force-push to this branch",
+> dvystrcil/TinySearch fork sync, 2026-12-19), so syncing a fork that carries
+> its own commits means turning "Allow force pushes" on, pushing, and turning
+> it off again. So classic
 > protection here stops nobody who is likely to push. Where that matters, use
 > the solo Ruleset below instead.
 

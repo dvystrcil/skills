@@ -27,6 +27,12 @@ starting from scratch, and don't install another CAD stack. A part for another p
   it with the owner. If they're away, write your assumption down and say so in the report. Layers are weakest pulled
   apart, so the loads choose the direction, not the other way round.
 
+- **Consider FEM for every part you model in FreeCAD** (owner 2026-12-22: "this should be considered for any model I ask
+  AI to build using FreeCAD since the tooling is there"). PRINT-RULES.md, rule 1, says when to run it and what it can't
+  tell. **Report the decision either way:** the result, or one line on why the part doesn't need it. Run it before the
+  shape is final, so it can still change the print direction. Never say "it holds" from FEM alone: without a measured
+  layer strength (vt350#448) it only ranks directions.
+
 ### The rules that get missed
 
 Each of these was read and still broken, by more than one model. Check yourself against them before showing a part.

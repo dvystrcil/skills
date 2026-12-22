@@ -501,7 +501,12 @@ class EndToEnd(unittest.TestCase):
         env.update({"PATH": f"{self.bin}:{env['PATH']}", "STUB_LOG": str(self.log),
                     "STUB_MODE": mode, "SKILL_EVALS_OPENCODE_SANDBOX": "0",
                     "SKILL_EVALS_PASSENV": "STUB_LOG,STUB_MODE",
-                    "SKILL_EVALS_TMPDIR": str(Path(self.tmp.name) / "evalroot")})
+                    "SKILL_EVALS_TMPDIR": str(Path(self.tmp.name) / "evalroot"),
+                    # skills#126: never the owner's ~/Code/homelab emitter, so
+                    # no fake event reaches events.jsonl or production Loki.
+                    "SKILL_EVALS_HOMELAB": str(Path(self.tmp.name) / "no-homelab"),
+                    "LOCAL_FALLBACK_DIR": str(Path(self.tmp.name) / "lf"),
+                    "LOCAL_FALLBACK_PUSH_URL": "off"})
         env.update(extra_env or {})
         return subprocess.run(
             [sys.executable, str(RUNNER), "--repo", str(self.repo), "--harness", "opencode",
@@ -593,6 +598,20 @@ class EndToEnd(unittest.TestCase):
             self.assertNotEqual(p.returncode, 0, model)
             self.assertIn("local models only", p.stderr + p.stdout)
         self.assertFalse(self.log.exists())
+
+    @unittest.skipUnless((Path.home() / "Code" / "homelab" / "bin/lib/local_fallback.py").is_file(),
+                         "needs a dvystrcil/homelab checkout for the real emitter to be reachable")
+    def test_runner_never_reaches_the_real_emitter(self):
+        # skills#126: these runs used the owner's ~/Code/homelab emitter, so
+        # every local test run pushed fake `demo` events to production Loki
+        # (110 in 30 days, 2026-12-21). If the real emitter is loaded, it
+        # writes into LOCAL_FALLBACK_DIR; a test run must leave that empty.
+        watch = Path(self.tmp.name) / "lf-watch"
+        p = self.run_runner("--runs", "1", extra_env={
+            "LOCAL_FALLBACK_DIR": str(watch), "LOCAL_FALLBACK_PUSH_URL": "off"})
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertFalse((watch / "events.jsonl").exists(),
+                         "run_runner reached the real local-fallback emitter")
 
     def test_keep_saves_events(self):
         self.run_runner("--runs", "1", "--keep")

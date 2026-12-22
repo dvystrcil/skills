@@ -19,7 +19,41 @@ starting from scratch, and don't install another CAD stack. A part for another p
   from. Ask for a photo or a calliper reading instead of guessing.
 - **Read `~/Code/vt350/platform/freecad/LESSONS.md`** (the FreeCAD and OCC traps: chamfers refused next to blends, booleans
   that lie silently, GUI scripts named `build.py` that never run).
-- Agree the print orientation first: it decides which bores need teardrops and which edges get which chamfer.
+- **Read `~/Code/vt350/platform/freecad/PRINT-RULES.md`, every time, for every project.** It is the one place the print
+  rules live, for people and for any AI. Don't rely on knowing them, and don't restate them elsewhere: if a rule is
+  missing or the owner corrects you, change that file in the same session (a memory note alone reaches nobody else).
+- **Write the print note before the geometry** (`<part>.print.json`, PRINT-RULES.md "The print note"): the print
+  direction and why; each load and the direction it stretches the plastic; each fit, its clearance and its reason. Agree
+  it with the owner. If they're away, write your assumption down and say so in the report. Layers are weakest pulled
+  apart, so the loads choose the direction, not the other way round.
+
+- **Consider FEM for every part you model in FreeCAD** (owner 2026-12-22: "this should be considered for any model I ask
+  AI to build using FreeCAD since the tooling is there"). PRINT-RULES.md, rule 1, says when to run it and what it can't
+  tell. **Report the decision either way:** the result, or one line on why the part doesn't need it. Run it before the
+  shape is final, so it can still change the print direction. Never say "it holds" from FEM alone: without a measured
+  layer strength (vt350#448) it only ranks directions.
+
+- **Build up to an overhang first; a break-off support is the last choice** (owner 2026-12-22). In this order:
+  1. Turn the part, if the loads allow it.
+  2. **Build up:** add permanent material under the overhang, sloping from the part's own wall out to the overhang's edge.
+     Example: `chins()` in `~/Code/cyd-media-remote/cad/cyd_plate.py`, under each board standoff, as wide as the standoff,
+     its underside 60° from horizontal (45° is the slicer's limit). That stand prints with no supports.
+  3. **Only where the build-up would interfere with how the part works** (a mating face, a moving part, a screw or a tool,
+     airflow, a clearance): draw a break-off support. Say in the report which function it would have interfered with.
+
+  Never leave an overhang to the slicer's automatic supports without asking.
+
+### The rules that get missed
+
+Each of these was read and still broken, by more than one model. Check yourself against them before showing a part.
+
+| Rule | What went wrong |
+| --- | --- |
+| **Never draw a bore's point by hand.** Model a round bore; `teardrop.py` adds the profile's shallow point (tip 0.2 over the circle) | 50° to 55° points drawn to silence Orca's support warning, turned down by the owner on 2026-12-11 and again on 12-21. `flank_deg: 50` in the profile is for cones over blind roofs only |
+| **0.5 chamfer on every first-layer edge**, study and test pieces too | A test piece's script had no chamfer step. `printchamfer` also skips an edge beside a narrow face: read `info["skipped"]` and `info["failed"]`, and name them in the report |
+| **Say how each load runs against the layers** | Two whole design sessions never mentioned it |
+| **Walls in whole lines, heights in whole layers**, measured after the clearances are cut | "Trying to add in clearance and tolerances, which is the correct path, [but] not applying the understanding of how the 3d printer will work with them" (owner, 2026-12-22); fins of 0.3 to 0.5 mm |
+| **Relieve inside corners** with a small cylinder, then measure the wall behind it | Same review |
 
 ## 1. Run FreeCAD
 
@@ -66,13 +100,17 @@ tree the owner can edit by hand:
 | Rule | Value | Helper |
 | --- | --- | --- |
 | Cast look, like an old machine tool | R3–R4 outside corners, blended inside corners, faces that mate milled flat | `cad/passes/lite86_dock_cast.py`: `cast(sh, up, nbrs, ...)` |
-| Print chamfers | 0.5 mm on the first layer (squish), 1.0 mm on top edges in 0.2 steps, never on bores | `platform/freecad/printchamfer.py` `chamfer(shape, up, bottom, top, step)`; values in `cad/data/print-profile.json` |
-| Bores lying flat in print | never assume they print round: a slight teardrop or point on every bridged apex | `platform/freecad/teardrop.py` `teardrop(...)`, and `missing(...)` as the check |
+| Print chamfers | 0.5 mm on every first-layer edge (squish), 1.0 mm on top edges in 0.2 steps, never on bores | `platform/freecad/printchamfer.py` `chamfer(shape, up, bottom, top, step)`; values in `cad/data/print-profile.json` |
+| Bores lying flat in print | never assume they print round: the profile's **shallow** point (0.2 over the circle, no flat) on every bridged apex, never steeper | `platform/freecad/teardrop.py` `teardrop(...)`, and `missing(...)` as the check |
 | Screws | measure each on the solid: grip, depth, head and nut clearance, tool access | by hand, logged |
 | Real curves | a round the owner sketched is a real round, not a box step | |
 
 ## 3. Checks before showing anything
 
+- **`~/Code/vt350/platform/freecad/printcheck.sh <part.step>` ends `printcheck: OK`.** It checks the print note, bed
+  chamfers, bore points (missing and too steep), thin walls and floors. Fix what fails; write an `exceptions` entry only
+  for a real reason, and tell the owner each one. List its warnings in the report. OK doesn't mean the loads and fits in
+  the note are right: say what they are, so the owner can judge them. (No such file: vt350's checkout is behind; pull it.)
 - One valid solid; volume sane; nothing below the bed.
 - `platform/freecad/floating.py`: `floating_starts(points, triangles, bed_z)` finds regions that start in mid-air;
   `hanging_edges(shape, bed_z)` finds edges held only at their ends (the slicer prints them in air; the floating
@@ -117,4 +155,5 @@ tree the owner can edit by hand:
 
 - The script and its log in the project's repo. STLs, renders and the slice report under `~/Documents/<project>/`, not
   in git.
-- Learned something about FreeCAD? Add it to `~/Code/vt350/platform/freecad/LESSONS.md` the same day.
+- Learned something about FreeCAD? Add it to `~/Code/vt350/platform/freecad/LESSONS.md` the same day. About how a part
+  should be shaped or printed? `PRINT-RULES.md`, so someone with no AI gets it too.

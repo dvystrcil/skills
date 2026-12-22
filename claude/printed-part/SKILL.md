@@ -33,6 +33,16 @@ starting from scratch, and don't install another CAD stack. A part for another p
   shape is final, so it can still change the print direction. Never say "it holds" from FEM alone: without a measured
   layer strength (vt350#448) it only ranks directions.
 
+- **Build up to an overhang first; a break-off support is the last choice** (owner 2026-12-22). In this order:
+  1. Turn the part, if the loads allow it.
+  2. **Build up:** add permanent material under the overhang, sloping from the part's own wall out to the overhang's edge.
+     Example: `chins()` in `~/Code/cyd-media-remote/cad/cyd_plate.py`, under each board standoff, as wide as the standoff,
+     its underside 60° from horizontal (45° is the slicer's limit). That stand prints with no supports.
+  3. **Only where the build-up would interfere with how the part works** (a mating face, a moving part, a screw or a tool,
+     airflow, a clearance): draw a break-off support. Say in the report which function it would have interfered with.
+
+  Never leave an overhang to the slicer's automatic supports without asking.
+
 ### The rules that get missed
 
 Each of these was read and still broken, by more than one model. Check yourself against them before showing a part.

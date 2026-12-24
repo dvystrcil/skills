@@ -243,13 +243,14 @@ approves the shortlist, you review every result, and the owner merges.
   ```
 
   It waits for each PR's checks to register, then blocks until they finish. Then
-  it prints every row and a `== OWNER/REPO#N rc=<code> PASS|FAIL|PENDING`
+  it prints every row and a `== OWNER/REPO#N rc=<code> PASS|FAIL|TIMEOUT`
   verdict line, and exits 0
   only if every PR passed. It costs nothing while it waits, and you're notified
-  when it exits. If it exits with "no checks reported" for a PR you just marked
-  ready or pushed to, run it once more before you report a failure. On
-  2026-11-19 n8n-workflow#393 got that verdict while its runs were still being
-  created, and the second run passed.
+  when it exits. You don't need to re-run it after a push: it keeps waiting
+  while checks are pending or not yet created, and judges the newest head. Exit
+  1 is a failed check, or "no checks registered". Exit 8 (`TIMEOUT`) is not a
+  failure: the checks were unfinished after `WAIT_PR_CHECKS_LIMIT` seconds
+  (default 3600).
 - Don't write your own wait loop around `gh pr checks`. Piping it into
   `wc`/`tail`/`grep` trips the pr-checks-pipe-guard hook, which costs the owner a
   prompt, and can hide failing rows. Don't leave CI to the agents either: an

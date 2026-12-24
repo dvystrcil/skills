@@ -22,10 +22,12 @@ starting from scratch, and don't install another CAD stack. A part for another p
 - **Read `~/Code/vt350/platform/freecad/PRINT-RULES.md`, every time, for every project.** It is the one place the print
   rules live, for people and for any AI. Don't rely on knowing them, and don't restate them elsewhere: if a rule is
   missing or the owner corrects you, change that file in the same session (a memory note alone reaches nobody else).
-- **Write the print note before the geometry** (`<part>.print.json`, PRINT-RULES.md "The print note"): the print
+- **Write the About your part file before the geometry** (`<part>.print.json`, PRINT-RULES.md section 8): the print
   direction and why; each load and the direction it stretches the plastic; each fit, its clearance and its reason. Agree
   it with the owner. If they're away, write your assumption down and say so in the report. Layers are weakest pulled
   apart, so the loads choose the direction, not the other way round.
+  In a README, gallery page or script message, call it "the About your part file" and say what it does (which side goes on
+  the bed, what pulls on the part, what goes in it). Its old name, "print note", means nothing to the people who get the part.
 
 - **Consider FEM for every part you model in FreeCAD** (owner 2026-12-22: "this should be considered for any model I ask
   AI to build using FreeCAD since the tooling is there"). PRINT-RULES.md, rule 1, says when to run it and what it can't
@@ -107,10 +109,10 @@ tree the owner can edit by hand:
 
 ## 3. Checks before showing anything
 
-- **`~/Code/vt350/platform/freecad/printcheck.sh <part.step>` ends `printcheck: OK`.** It checks the print note, bed
+- **`~/Code/vt350/platform/freecad/printcheck.sh <part.step>` ends `printcheck: OK`.** It checks the About your part file, bed
   chamfers, bore points (missing and too steep), thin walls and floors. Fix what fails; write an `exceptions` entry only
   for a real reason, and tell the owner each one. List its warnings in the report. OK doesn't mean the loads and fits in
-  the note are right: say what they are, so the owner can judge them. (No such file: vt350's checkout is behind; pull it.)
+  that file are right: say what they are, so the owner can judge them. (No such file: vt350's checkout is behind; pull it.)
 - One valid solid; volume sane; nothing below the bed.
 - `platform/freecad/floating.py`: `floating_starts(points, triangles, bed_z)` finds regions that start in mid-air;
   `hanging_edges(shape, bed_z)` finds edges held only at their ends (the slicer prints them in air; the floating

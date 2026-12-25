@@ -40,6 +40,8 @@ fi
 
 # shellcheck source=solo-ruleset.sh
 . "$(dirname "${BASH_SOURCE[0]}")/solo-ruleset.sh"
+# shellcheck source=codeql.sh
+. "$(dirname "${BASH_SOURCE[0]}")/codeql.sh"
 
 # The account has been on GitHub Pro since 2026-11-10, so protection is
 # available on private repos too. A 403 "Upgrade to GitHub Pro" is no longer
@@ -89,6 +91,30 @@ gh api -X PATCH "repos/$REPO" \
   -F allow_auto_merge=false \
   -F delete_branch_on_merge=true \
   -F has_issues=true >/dev/null
+fi
+
+# --- CodeQL (public, non-fork repos) ---
+# A failure here must not stop the branch protection below, but must not end
+# in exit 0 either. This script has several exits, so the trap turns a clean
+# one into a failure.
+codeql_failed=0
+trap '[ "$codeql_failed" = 0 ] || exit 1' EXIT
+if codeql_applies "$meta" && ! codeql_exempt "$meta"; then
+  codeql=$(codeql_state "$REPO")
+  echo "==> CodeQL: $codeql"
+  if [ "$codeql" = error ]; then
+    echo "    FAILED to read the CodeQL state" >&2
+    codeql_failed=1
+  elif [ "$codeql" = off ] && [ "$dry_run" = 1 ]; then
+    echo "    DRY RUN: would turn on default setup"
+  elif [ "$codeql" = off ]; then
+    if gh api -X PATCH "repos/$REPO/code-scanning/default-setup" -f state=configured >/dev/null 2>&1; then
+      echo "    turned on; the first scan takes about 2 minutes. Run audit.sh after it."
+    else
+      echo "    FAILED to turn on CodeQL default setup" >&2
+      codeql_failed=1
+    fi
+  fi
 fi
 
 # --- Branch protection on default branch ---

@@ -29,6 +29,8 @@ case "$args" in
   *"-X POST"*"repos/o/r/rulesets"*)          cat > "$PAYLOAD_OUT"; echo '{}' ;;
   # apply.sh's CD path derives required checks from merged PRs: none here.
   "api repos/o/r/pulls?state=closed&per_page=100"*) echo '' ;;
+  "api repos/o/r/code-scanning/default-setup") echo '{"state":"configured","languages":["python"]}' ;;  # CodeQL: test_repo_protections_codeql.sh
+  "api repos/o/r/code-scanning/analyses?per_page=1") echo '[{"analysis_key":"dynamic/github-code-scanning/codeql:analyze"}]' ;;
   *) echo "stub gh: unexpected call: $args" >&2; exit 98 ;;
 esac
 STUB

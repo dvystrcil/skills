@@ -152,6 +152,11 @@ path, and the bootstrap script that set it, are retired
 - Before flipping a repo private → public
 - During a periodic `--all` audit
 
+## CodeQL
+
+`apply.sh` turns on CodeQL for public, non-fork repos, and `audit.sh` checks
+that it is on and has scanned at least once.
+
 ## What it does NOT do
 
 - Does not commit `LICENSE` / `CODEOWNERS` for you — those are local file

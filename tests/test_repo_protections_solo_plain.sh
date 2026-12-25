@@ -87,6 +87,8 @@ case "$args" in
   # The solo Ruleset requires no code-owner review, so no CODEOWNERS (skills#93).
   "api repos/o/r/contents/.github/CODEOWNERS"*) echo '{"message":"Not Found"}'; exit 1 ;;
   "api repos/o/r/contents/"*) echo '{}' ;;
+  "api repos/o/r/code-scanning/default-setup") echo '{"state":"configured","languages":["python"]}' ;;  # CodeQL: test_repo_protections_codeql.sh
+  "api repos/o/r/code-scanning/analyses?per_page=1") echo '[{"analysis_key":"dynamic/github-code-scanning/codeql:analyze"}]' ;;
   *) echo "stub gh: unexpected call: $args" >&2; exit 98 ;;
 esac
 STUB

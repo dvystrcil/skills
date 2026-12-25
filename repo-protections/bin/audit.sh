@@ -14,6 +14,8 @@ OWNER="${OWNER:-dvystrcil}"
 
 # shellcheck source=solo-ruleset.sh
 . "$(dirname "${BASH_SOURCE[0]}")/solo-ruleset.sh"
+# shellcheck source=codeql.sh
+. "$(dirname "${BASH_SOURCE[0]}")/codeql.sh"
 
 fail=0
 
@@ -305,6 +307,16 @@ audit_one() {
   check "allow_auto_merge"           "$autom"   "false"
   check "has_issues"                 "$issues"  "true"
   check "writers"                    "$(writers_verdict "$repo")" "owner only"
+
+  if codeql_applies "$meta"; then
+    local cq
+    if codeql_exempt "$meta"; then cq="exempt (machine-managed)"; else cq=$(codeql_state "$repo"); fi
+    case "$cq" in
+      exempt*|"nothing to scan") printf "  \033[33m·\033[0m %-32s %s\n" "CodeQL" "$cq" ;;
+      "on (own workflow)")       check "CodeQL" "$cq" "$cq" ;;
+      *)                         check "CodeQL" "$cq" "on" ;;
+    esac
+  fi
 
   # LICENSE: detect via license API (handles LICENSE / LICENSE.md / LICENSE.txt).
   if [ "$machine_managed" = "1" ]; then

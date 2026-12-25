@@ -42,6 +42,10 @@ starting from scratch, and don't install another CAD stack. A part for another p
      its underside 60° from horizontal (45° is the slicer's limit). That stand prints with no supports.
   3. **Only where the build-up would interfere with how the part works** (a mating face, a moving part, a screw or a tool,
      airflow, a clearance): draw a break-off support. Say in the report which function it would have interfered with.
+     Don't model it by hand: `~/Code/vt350/platform/freecad/builtin_support.py` draws the three shapes on the part's
+     parameter sheet, and its `check()` measures the gap, the room at the sides and the way out. PRINT-RULES.md, "Overhangs",
+     says which shape goes where. Slice the part together with its supports, automatic supports off, with
+     `slice-check.py --max-air 5`. Until one has been printed and snapped off, call its sizes unproven in the report.
 
   Never leave an overhang to the slicer's automatic supports without asking.
 

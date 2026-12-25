@@ -42,6 +42,9 @@ on:
       - ".github/workflows/validate-skills.yml"
   workflow_dispatch: {}
 
+permissions:
+  contents: read
+
 jobs:
   validate-owui-frontmatter:
     # GitHub-hosted, not skills-runner (argocd-projects#356): this repo is

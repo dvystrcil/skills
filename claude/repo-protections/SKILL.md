@@ -137,6 +137,15 @@ stay exempt either way.
 | `delete_branch_on_merge` | true | Stops stale branches from accumulating |
 | `has_issues` | true | Project board entries link to issues |
 
+### CodeQL on public repos
+Every public, non-fork repo with code CodeQL can scan has it on (owner
+decision 2026-12-25). It is free on public repos. `apply.sh` turns on GitHub's
+default setup, which adds no workflow file. `audit.sh` wants it on **and
+scanned at least once**; an unreadable state is a ✗. A repo with its own CodeQL
+workflow passes. A `machine-managed` repo, or one with nothing to scan, is a
+`·` note. This check exists because `fc-print-preflight` went public with
+everything else applied and no code scanning.
+
 ### Writers: the owner only
 Every Ruleset here requires **0 approvals**, so anyone with write access can
 merge their own PR -- on `homelab` or `argocd-projects`, straight to
@@ -293,7 +302,8 @@ git add LICENSE && git commit -m "chore: add LICENSE" && git push
 # 3. Apply GH-side settings
 "$SKILLS_REPO/repo-protections/bin/apply.sh" dvystrcil/<repo>
 
-# 4. Re-audit to confirm
+# 4. Re-audit to confirm. On a public repo, wait about 2 minutes first:
+#    CodeQL stays ✗ ("on, never scanned") until its first scan finishes
 "$SKILLS_REPO/repo-protections/bin/audit.sh" dvystrcil/<repo>
 
 # 5. If this repo's CI uses Infisical, onboard it to keyless (OIDC) CI

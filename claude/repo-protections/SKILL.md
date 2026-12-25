@@ -81,6 +81,7 @@ exactly that SPDX id: drifting away from it is still a ✗. Today:
 vendored/remixed parts are GPL-3.0 or CC BY-NC-SA — vt350#130).
 `dvystrcil/fc-convert` = GPL-3.0 (it runs vt350's GPL converter; fc-viewer
 calls it over HTTP and stays MIT — fc-viewer#44, 2026-12-15).
+`dvystrcil/fc-print-preflight` = GPL-3.0 (split off from vt350 — homelab#3150, 2026-12-24).
 `NONE` records "deliberately no license yet": the LICENSE file must then be
 absent too, and one appearing is a ✗ (update the exception). Today:
 `dvystrcil/quality-first-slicer` = NONE (an OrcaSlicer derivative; its

@@ -101,6 +101,9 @@ declare -A LICENSE_EXCEPTIONS=(
   # vt350's GPL stl2solid.py; fc-viewer stays MIT by calling it over HTTP.
   # Owner decision 2026-12-15 (fc-viewer#44, decision 2).
   [dvystrcil/fc-convert]="GPL-3.0"
+  # GPL-3.0-or-later: the FreeCAD workbench split off from vt350, with its code
+  # and history, so it keeps vt350's license (vt350#465, homelab#3150).
+  [dvystrcil/fc-print-preflight]="GPL-3.0"
   # NONE = deliberately no license yet. An OrcaSlicer derivative: its own
   # docs/licensing-and-provenance.md blocks a top-level LICENSE until the
   # third-party inventory is done (AGPL-3.0-only is only the provisional

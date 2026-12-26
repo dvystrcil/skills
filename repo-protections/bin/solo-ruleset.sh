@@ -129,7 +129,10 @@ declare -A PINNED_CHECKS=(
   # argocd-webhooks `hooks` (argocd-projects#381), required by owner decision
   # 2026-11-17: a new Application must not sync from a repo without the ArgoCD
   # push webhook. Younger than the last 30 merged PRs, so derivation drops it.
-  [dvystrcil/argocd-projects]="gitleaks;manifests;hooks"
+  # `rollout-gate` (argocd-projects#521, homelab#3199 AC9/AC10): an operator
+  # bump must not merge without its approval, or, for redis-operator, its lab
+  # run. It has no path filter and no job-level `if:`, so it reports on every PR.
+  [dvystrcil/argocd-projects]="gitleaks;manifests;hooks;rollout-gate"
   # preset-guard `no-automerge` (2026-11-17): the shared Renovate preset never
   # turns on automerge for the repos that extend it. Younger than the last 30
   # merged PRs (renovate-config has ~6), so derivation would drop it.
@@ -160,6 +163,17 @@ declare -A PINNED_CHECKS=(
   [dvystrcil/tor-dice]="gitleaks;manifests"
   [dvystrcil/wiki-mcp]="gitleaks;manifests;scripts"
 )
+# Checks with a `paths:` filter, ';'-separated. They are never required, also when
+# every recent merged PR happened to match the filter: a PR that does not match
+# never gets the check, and would wait for it for ever.
+declare -A PATH_FILTERED_CHECKS=(
+  # validate-chart-bump.yaml: YAML files only (2026-12-25, homelab#3199).
+  [dvystrcil/argocd-projects]="validate"
+)
+# Tests: PATH_FILTERED_CHECKS_OVERRIDE='owner/repo=check;check'
+if [ -n "${PATH_FILTERED_CHECKS_OVERRIDE:-}" ]; then
+  PATH_FILTERED_CHECKS[${PATH_FILTERED_CHECKS_OVERRIDE%%=*}]="${PATH_FILTERED_CHECKS_OVERRIDE#*=}"
+fi
 # Tests: PINNED_CHECKS_OVERRIDE='owner/repo=check;check'
 if [ -n "${PINNED_CHECKS_OVERRIDE:-}" ]; then
   PINNED_CHECKS[${PINNED_CHECKS_OVERRIDE%%=*}]="${PINNED_CHECKS_OVERRIDE#*=}"
@@ -244,11 +258,13 @@ pinned_checks() {
   jq -nc --arg s "${PINNED_CHECKS[$1]:-}" '$s | split(";") | map(select(length > 0)) | sort'
 }
 
-# required_checks <owner/repo>: derived checks plus pinned ones, sorted, unique.
+# required_checks <owner/repo>: derived checks minus the
+# path-filtered ones, plus the pinned ones; sorted, unique.
 required_checks() {
   local derived
   derived=$(derive_required_checks "$1") || return 1
-  jq -nc --argjson a "$derived" --argjson b "$(pinned_checks "$1")" '$a + $b | unique'
+  jq -nc --argjson a "$derived" --argjson b "$(pinned_checks "$1")" \
+    --arg f "${PATH_FILTERED_CHECKS[$1]:-}" '$a - ($f | split(";")) + $b | unique'
 }
 
 # solo_ruleset_payload <bypass-app-ids-json> <required-check-names-json>

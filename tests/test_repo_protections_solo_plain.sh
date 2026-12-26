@@ -246,6 +246,18 @@ run PINNED_CHECKS_OVERRIDE='o/r=lint;verify-acs / verify-acs' "${SIX[@]}" bash "
 grep -qE '^\s*\[dvystrcil/gateway-services\]="verify-acs / verify-acs"' "$BIN/solo-ruleset.sh" \
   && ok "gateway-services pins verify-acs" || bad "gateway-services pin missing"
 
+grep -qE '^\s*\[dvystrcil/argocd-projects\]="[^"]*;rollout-gate"' "$BIN/solo-ruleset.sh" \
+  && ok "argocd-projects pins rollout-gate" || bad "argocd-projects rollout-gate pin missing"
+
+echo "apply.sh, a check known to be path-filtered is never required"
+# argocd-projects (2026-12-25): `validate` runs on YAML changes only, and the
+# last 30 merged PRs all had some. Required, it would block a PR without YAML
+# for ever.
+run PATH_FILTERED_CHECKS_OVERRIDE='o/r=test' "${SIX[@]}" bash "$BIN/apply.sh" o/r
+[ "$(jq -c '[.rules[] | select(.type=="required_status_checks") | .parameters.required_status_checks[].context]' "$STUB_DIR/post.json" 2>/dev/null)" \
+    = '["lint"]' ] \
+  && ok "derived check left out" || bad "path-filtered check required: $(cat "$STUB_DIR/post.json" 2>/dev/null)"
+
 echo "audit.sh, private non-CD"
 solo() {  # bypass-json approvals
   jq -nc --argjson b "$1" --argjson n "$2" '{id:77,name:"main-protection",enforcement:"active",bypass_actors:$b,

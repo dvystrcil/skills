@@ -80,6 +80,7 @@ declare -A DIRECT_PUSH_APPS=(
   [dvystrcil/tor-character-mcp]="3693085"
   [dvystrcil/tor-campaign-mcp]="3693085"
   [dvystrcil/tor-dice]="3693085"
+  [dvystrcil/tor-lore-mcp]="3693085"
   [dvystrcil/wiki-mcp]="3693085"
   # Deploy targets that are ALSO in IU_WRITEBACK_REPOS (homelab#2320): IU
   # still writes the third-party image (ghcr.io/open-webui/open-webui,
@@ -161,6 +162,7 @@ declare -A PINNED_CHECKS=(
   [dvystrcil/tor-character-mcp]="gitleaks;manifests"
   [dvystrcil/tor-campaign-mcp]="gitleaks;manifests"
   [dvystrcil/tor-dice]="gitleaks;manifests"
+  [dvystrcil/tor-lore-mcp]="gitleaks;manifests"
   [dvystrcil/wiki-mcp]="gitleaks;manifests;scripts"
 )
 # Checks with a `paths:` filter, ';'-separated. They are never required, also when

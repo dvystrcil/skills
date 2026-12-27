@@ -19,7 +19,7 @@ starting from scratch, and don't install another CAD stack. A part for another p
   from. Ask for a photo or a calliper reading instead of guessing.
 - **Read `~/Code/vt350/platform/freecad/LESSONS.md`** (the FreeCAD and OCC traps: chamfers refused next to blends, booleans
   that lie silently, GUI scripts named `build.py` that never run).
-- **Read `~/Code/vt350/platform/freecad/PRINT-RULES.md`, every time, for every project.** It is the one place the print
+- **Read `~/Code/fc-print-preflight/PRINT-RULES.md`, every time, for every project.** It is the one place the print
   rules live, for people and for any AI. Don't rely on knowing them, and don't restate them elsewhere: if a rule is
   missing or the owner corrects you, change that file in the same session (a memory note alone reaches nobody else).
 - **Write the About Your Part file before the geometry** (`<part>.print.json`, PRINT-RULES.md section 8): the print

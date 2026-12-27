@@ -203,12 +203,13 @@ fi
 # this list against them -- run it after adding or removing an ImageUpdater.
 # Read from the cluster 2026-11-11 (37 CRs, 37 repos); 23 after the homelab#2320
 # release-action repos moved to DIRECT_PUSH_APPS (2026-11-16).
+# 22 since Syncthing was retired and its repos archived (homelab#3247, 2026-12-27).
 IU_WRITEBACK_REPOS=(
   dvystrcil/bentopdf dvystrcil/cloudflare dvystrcil/coder dvystrcil/filebrowser-quantum
   dvystrcil/glance dvystrcil/homepage dvystrcil/immich dvystrcil/infisical
   dvystrcil/invidious dvystrcil/jellyfin dvystrcil/language-tool dvystrcil/mealie
   dvystrcil/n8n-workflow dvystrcil/open-webui dvystrcil/searxng dvystrcil/searxng-mcp
-  dvystrcil/syncthing-chart dvystrcil/tailscale dvystrcil/tinysearch-mcp
+  dvystrcil/tailscale dvystrcil/tinysearch-mcp
   dvystrcil/trilium-notes dvystrcil/tuber dvystrcil/wallos dvystrcil/collabora
 )
 # Tests: IU_WRITEBACK_REPOS_OVERRIDE='o/r o/s' replaces the list (set but empty = no CD repos).

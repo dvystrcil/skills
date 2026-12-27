@@ -33,11 +33,12 @@ list=$(unset IU_WRITEBACK_REPOS_OVERRIDE; . "$BIN/solo-ruleset.sh"; printf '%s\n
 [ -z "$(sort <<<"$list" | uniq -d)" ] && ok "no duplicates" || bad "duplicates: $(sort <<<"$list" | uniq -d | tr '\n' ' ')"
 [ -z "$(grep -vE '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' <<<"$list")" ] && ok "every entry is owner/repo" \
   || bad "malformed: $(grep -vE '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' <<<"$list" | tr '\n' ' ')"
-for r in cloudflare syncthing-chart trilium-notes; do
+for r in cloudflare trilium-notes; do
   grep -qx "dvystrcil/$r" <<<"$list" && ok "lists $r (write-back target, no image-updater/ dir)" || bad "$r missing"
 done
-for r in kroger-mcp-docker syncthing; do
-  grep -qx "dvystrcil/$r" <<<"$list" && bad "lists $r (has the dir, is NOT a target)" || ok "does not list $r"
+# syncthing-chart was a target until Syncthing was retired (homelab#3247).
+for r in kroger-mcp-docker syncthing syncthing-chart; do
+  grep -qx "dvystrcil/$r" <<<"$list" && bad "lists $r (NOT a write-back target)" || ok "does not list $r"
 done
 
 # release-action deploy repos push as the CICD App: the CD Ruleset exempts

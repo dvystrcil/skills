@@ -7,6 +7,7 @@ Canonical home for the skills used by **Claude Code**, **opencode**, and **OWUI*
 ```
 skills/
 ├── claude/                    # Claude Code & opencode flavor (frontmatter: name, description)
+│   ├── accessible-ui/SKILL.md
 │   ├── code-reviewer/SKILL.md
 │   ├── devops-engineer/SKILL.md
 │   ├── diary/SKILL.md

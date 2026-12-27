@@ -16,6 +16,7 @@
 #   upgrade-validate  -> change-validation
 #   homelab-secrets   -> secrets-hygiene
 
+accessible-ui
 adopt-third-party-container
 change-validation
 code-reviewer

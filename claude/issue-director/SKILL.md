@@ -160,6 +160,13 @@ approves the shortlist, you review every result, and the owner merges.
     `lint-pr-test-coverage` (a workflow that runs the new test). Each cost a
     send-back round trip. On 2026-11-19 the director skipped this step, and the
     same two gates failed again on three PRs.
+  - **for a new homelab `bin/*.py`: its tests must call `main()` in-process**,
+    not only through `subprocess`. `Mutation Score Ratchet / sweep` finds covered
+    lines with an in-process trace. A subprocess-only test covers nothing, and the
+    check fails with `could not run (1): bin/<script>.py`. Have the agent run
+    `python3 bin/mutate.py --script bin/<script>.py --testmod bin.tests.test_<script>`
+    before it pushes. On 2026-12-27 this failed three PRs (homelab#3259, #3260,
+    #3269). `sweep` is the last check to run, so each failure took hours to show.
   - for a body-only fix: after `gh pr edit`, **don't `gh run rerun` the failed
     body check.** The edit already fires a fresh `edited` run. A re-run replays
     the old event with the old body, and the workflow's concurrency group
@@ -250,7 +257,9 @@ approves the shortlist, you review every result, and the owner merges.
   while checks are pending or not yet created, and judges the newest head. Exit
   1 is a failed check, or "no checks registered". Exit 8 (`TIMEOUT`) is not a
   failure: the checks were unfinished after `WAIT_PR_CHECKS_LIMIT` seconds
-  (default 3600).
+  (default 3600). **For homelab, set it to 14000**: each PR starts about 30 checks
+  on at most 4 runners, so several PRs at once queue for hours. On 2026-12-27
+  the default ran out on five of the six homelab PRs.
 - Don't write your own wait loop around `gh pr checks`. Piping it into
   `wc`/`tail`/`grep` trips the pr-checks-pipe-guard hook, which costs the owner a
   prompt, and can hide failing rows. Don't leave CI to the agents either: an

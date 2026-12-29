@@ -12,6 +12,15 @@ The owner prints on an Elegoo Neptune (Orca presets), mostly PETG/PET-GF, and ha
 starting from scratch, and don't install another CAD stack. A part for another project lives in that project's repo
 (or a new one); it **imports** vt350's `platform/` by path and never edits vt350 for it.
 
+**The print chain is not in vt350.** Rules, chamfers, bore points, break-off supports, editable histories and the print
+check are [Print Preflight](https://github.com/dvystrcil/fc-print-preflight), at `~/Code/fc-print-preflight`. Fix them there. A
+script finds it like this:
+
+```python
+sys.path.insert(0, os.environ.get("PRINT_PREFLIGHT", os.path.expanduser("~/Code/fc-print-preflight")))
+from print_preflight.chain import paramdoc as pd, printchamfer, teardrop
+```
+
 ## 0. Before modelling
 
 - **Measure the thing it holds.** Board outline, hole positions, connector and cable exits, the screen's active area,
@@ -42,7 +51,7 @@ starting from scratch, and don't install another CAD stack. A part for another p
      its underside 60° from horizontal (45° is the slicer's limit). That stand prints with no supports.
   3. **Only where the build-up would interfere with how the part works** (a mating face, a moving part, a screw or a tool,
      airflow, a clearance): draw a break-off support. Say in the report which function it would have interfered with.
-     Don't model it by hand: `~/Code/vt350/platform/freecad/builtin_support.py` draws the three shapes on the part's
+     Don't model it by hand: `print_preflight/chain/builtin_support.py` in Print Preflight draws the three shapes on the part's
      parameter sheet, and its `check()` measures the gap, the room at the sides and the way out. PRINT-RULES.md, "Overhangs",
      says which shape goes where. Slice the part together with its supports, automatic supports off, with
      `slice-check.py --max-air 5`. Until one has been printed and snapped off, call its sizes unproven in the report.
@@ -79,7 +88,7 @@ then build, checks, STL, slice.
 
 ## 1b. Build it as a history, not a finished solid (owner 2026-12-04)
 
-Every new part is built with `platform/freecad/paramdoc.py` (vt350#402), so the saved `.FCStd` opens with a feature
+Every new part is built with Print Preflight's `print_preflight/chain/paramdoc.py`, so the saved `.FCStd` opens with a feature
 tree the owner can edit by hand:
 
 - **Parameters** in a spreadsheet: `P = pd.params(doc, {"LEG_W": (50.0, "width across the keyboard"), ...})`. Each
@@ -106,19 +115,20 @@ tree the owner can edit by hand:
 | Rule | Value | Helper |
 | --- | --- | --- |
 | Cast look, like an old machine tool | R3–R4 outside corners, blended inside corners, faces that mate milled flat | `cad/passes/lite86_dock_cast.py`: `cast(sh, up, nbrs, ...)` |
-| Print chamfers | 0.5 mm on every first-layer edge (squish), 1.0 mm on top edges in 0.2 steps, never on bores | `platform/freecad/printchamfer.py` `chamfer(shape, up, bottom, top, step)`; values in `cad/data/print-profile.json` |
-| Bores lying flat in print | never assume they print round: the profile's **shallow** point (0.2 over the circle, no flat) on every bridged apex, never steeper | `platform/freecad/teardrop.py` `teardrop(...)`, and `missing(...)` as the check |
+| Print chamfers | 0.5 mm on every first-layer edge (squish), 1.0 mm on top edges in 0.2 steps, never on bores | `print_preflight/chain/printchamfer.py` `chamfer(shape, up, bottom, top, step)`; values in vt350's `cad/data/print-profile.json` |
+| Bores lying flat in print | never assume they print round: the profile's **shallow** point (0.2 over the circle, no flat) on every bridged apex, never steeper | `print_preflight/chain/teardrop.py` `teardrop(...)`, and `missing(...)` as the check |
 | Screws | measure each on the solid: grip, depth, head and nut clearance, tool access | by hand, logged |
 | Real curves | a round the owner sketched is a real round, not a box step | |
 
 ## 3. Checks before showing anything
 
-- **`~/Code/vt350/platform/freecad/printcheck.sh <part.step>` ends `printcheck: OK`.** It checks the About Your Part file, bed
+- **`~/Code/fc-print-preflight/printcheck.sh <part.step> --profile ~/Code/vt350/cad/data/print-profile.json` ends
+  `printcheck: OK`.** It checks the About Your Part file, bed
   chamfers, bore points (missing and too steep), thin walls and floors. Fix what fails; write an `exceptions` entry only
   for a real reason, and tell the owner each one. List its warnings in the report. OK doesn't mean the loads and fits in
-  that file are right: say what they are, so the owner can judge them. (No such file: vt350's checkout is behind; pull it.)
+  that file are right: say what they are, so the owner can judge them. (No such file: clone or pull fc-print-preflight.)
 - One valid solid; volume sane; nothing below the bed.
-- `platform/freecad/floating.py`: `floating_starts(points, triangles, bed_z)` finds regions that start in mid-air;
+- `print_preflight/chain/floating.py`: `floating_starts(points, triangles, bed_z)` finds regions that start in mid-air;
   `hanging_edges(shape, bed_z)` finds edges held only at their ends (the slicer prints them in air; the floating
   check misses them).
 - The slice: `python3 ~/Code/vt350/platform/parts/slice-check.py part.stl --out DIR --max-bridge 5` (Orca, Neptune
